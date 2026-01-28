@@ -1,0 +1,130 @@
+"use client"
+
+import { useLanguage } from "@/contexts/language-context"
+import { clients } from "@/config"
+import Image from "next/image"
+import { useEffect, useRef, useState } from "react"
+
+export default function TrustedBySection() {
+  const { t } = useLanguage()
+  const [translateX, setTranslateX] = useState(0)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [itemWidth, setItemWidth] = useState(0)
+
+  useEffect(() => {
+    const calculateItemWidth = () => {
+      if (containerRef.current) {
+        const firstItem = containerRef.current.querySelector(".logo-item")
+        if (firstItem) {
+          const rect = firstItem.getBoundingClientRect()
+          const styles = window.getComputedStyle(firstItem)
+          const marginLeft = Number.parseInt(styles.marginLeft)
+          const marginRight = Number.parseInt(styles.marginRight)
+          setItemWidth(rect.width + marginLeft + marginRight)
+        }
+      }
+    }
+
+    calculateItemWidth()
+    window.addEventListener("resize", calculateItemWidth)
+
+    return () => window.removeEventListener("resize", calculateItemWidth)
+  }, [])
+
+  useEffect(() => {
+    if (itemWidth === 0) return
+
+    const animate = () => {
+      setTranslateX((prev) => {
+        const newTranslateX = prev - 1
+        const resetPoint = -(itemWidth * clients.length)
+
+        if (newTranslateX <= resetPoint) {
+          return 0
+        }
+        return newTranslateX
+      })
+    }
+
+    const intervalId = setInterval(animate, 16)
+
+    return () => clearInterval(intervalId)
+  }, [itemWidth])
+
+  // Don't render if no clients configured
+  if (clients.length === 0) {
+    return null
+  }
+
+  return (
+    <section id="trusted-by" className="py-16 bg-black overflow-hidden">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">{t("trustedBy.title")}</h2>
+          <p className="text-white/75 text-lg max-w-2xl mx-auto">{t("trustedBy.subtitle")}</p>
+        </div>
+
+        <div className="relative overflow-hidden">
+          <div ref={containerRef} className="flex transition-none" style={{ transform: `translateX(${translateX}px)` }}>
+            {/* First set of logos */}
+            {clients.map((client, index) => (
+              <div key={`first-${index}`} className="logo-item flex-shrink-0 mx-6 flex items-center justify-center">
+                <div className="relative w-28 h-28 md:w-36 md:h-36 lg:w-40 lg:h-40 opacity-70 hover:opacity-100 transition-all duration-300 hover:scale-110">
+                  {client.url ? (
+                    <a href={client.url} target="_blank" rel="noopener noreferrer">
+                      <Image
+                        src={client.logo || "/placeholder.svg"}
+                        alt={`${client.name} logo`}
+                        fill
+                        className="object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
+                        loading="lazy"
+                      />
+                    </a>
+                  ) : (
+                    <Image
+                      src={client.logo || "/placeholder.svg"}
+                      alt={`${client.name} logo`}
+                      fill
+                      className="object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Second set for seamless loop */}
+            {clients.map((client, index) => (
+              <div key={`second-${index}`} className="logo-item flex-shrink-0 mx-6 flex items-center justify-center">
+                <div className="relative w-28 h-28 md:w-36 md:h-36 lg:w-40 lg:h-40 opacity-70 hover:opacity-100 transition-all duration-300 hover:scale-110">
+                  {client.url ? (
+                    <a href={client.url} target="_blank" rel="noopener noreferrer">
+                      <Image
+                        src={client.logo || "/placeholder.svg"}
+                        alt={`${client.name} logo`}
+                        fill
+                        className="object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
+                        loading="lazy"
+                      />
+                    </a>
+                  ) : (
+                    <Image
+                      src={client.logo || "/placeholder.svg"}
+                      alt={`${client.name} logo`}
+                      fill
+                      className="object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="absolute left-0 top-0 bottom-0 w-16 md:w-24 bg-gradient-to-r from-black via-black/80 to-transparent pointer-events-none z-10" />
+          <div className="absolute right-0 top-0 bottom-0 w-16 md:w-24 bg-gradient-to-l from-black via-black/80 to-transparent pointer-events-none z-10" />
+        </div>
+      </div>
+    </section>
+  )
+}
